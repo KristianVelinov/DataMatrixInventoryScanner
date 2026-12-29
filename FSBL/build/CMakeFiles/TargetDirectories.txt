@@ -1,0 +1,4 @@
+C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/FSBL/build/CMakeFiles/DataMatrixInventoryScanner_FSBL.dir
+C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/FSBL/build/CMakeFiles/STM32_Drivers.dir
+C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/FSBL/build/CMakeFiles/edit_cache.dir
+C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/FSBL/build/CMakeFiles/rebuild_cache.dir
