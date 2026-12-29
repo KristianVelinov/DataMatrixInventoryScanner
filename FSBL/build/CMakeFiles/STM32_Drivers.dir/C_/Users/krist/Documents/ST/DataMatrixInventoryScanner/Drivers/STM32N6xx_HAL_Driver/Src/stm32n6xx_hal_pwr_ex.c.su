@@ -4,7 +4,7 @@ C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Dri
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_pwr_ex.c:346:10:HAL_PWREx_GetVoltageRange	4	static
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_pwr_ex.c:362:6:HAL_PWREx_ControlStopModeVoltageScaling	16	static
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_pwr_ex.c:375:10:HAL_PWREx_GetStopModeVoltageRange	4	static
-C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_pwr_ex.c:423:6:HAL_PWREx_EnableWakeUpPin	80	static
+C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_pwr_ex.c:423:6:HAL_PWREx_EnableWakeUpPin	80	static,ignoring_inline_asm
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_pwr_ex.c:496:6:HAL_PWREx_EnableBkupRAMRetention	4	static
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_pwr_ex.c:507:6:HAL_PWREx_DisableBkupRAMRetention	4	static
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_pwr_ex.c:516:6:HAL_PWREx_EnableTCMRetention	4	static

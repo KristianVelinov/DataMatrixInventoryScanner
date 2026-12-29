@@ -6,9 +6,9 @@ C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Dri
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:462:6:HAL_GPIO_WriteMultipleStatePin	24	static
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:485:19:HAL_GPIO_LockPin	24	static
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:524:6:HAL_GPIO_SetRetime	40	static
-C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:564:19:HAL_GPIO_GetRetime	48	static
+C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:564:19:HAL_GPIO_GetRetime	48	static,ignoring_inline_asm
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:601:6:HAL_GPIO_SetDelay	40	static
-C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:645:19:HAL_GPIO_GetDelay	48	static
+C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:645:19:HAL_GPIO_GetDelay	48	static,ignoring_inline_asm
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:676:6:HAL_GPIO_EXTI_IRQHandler	16	static
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:697:13:HAL_GPIO_EXTI_Rising_Callback	16	static
 C:/Users/krist/Documents/ST/DataMatrixInventoryScanner/Drivers/STM32N6xx_HAL_Driver/Src/stm32n6xx_hal_gpio.c:712:13:HAL_GPIO_EXTI_Falling_Callback	16	static

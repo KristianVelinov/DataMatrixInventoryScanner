@@ -23,7 +23,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -55,7 +57,17 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+static void Log(const char *tag, const char *fmt, ...)
+{
+  char line[160];
+  int n = snprintf(line, sizeof line, "[%8lu][%s] ", (unsigned long)HAL_GetTick(), tag);
+  va_list args;
+  va_start(args, fmt);
+  vsnprintf(line + n, sizeof line - n - 2, fmt, args);
+  va_end(args);
+  strcat(line, "\r\n");
+  HAL_UART_Transmit(&huart1, (uint8_t *)line, strlen(line), HAL_MAX_DELAY);
+}
 /* USER CODE END 0 */
 
 /**
@@ -87,7 +99,11 @@ int main(void)
   MX_GPIO_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  Log("BOOT", "Scanner firmware, step 1. Built %s %s", __DATE__, __TIME__);
+  Log("BOOT", "Device ID 0x%03lX, rev 0x%04lX", HAL_GetDEVID(), HAL_GetREVID());
+  Log("CLK", "SYSCLK = %lu Hz", HAL_RCC_GetSysClockFreq());
+  Log("UART", "USART1 OK, 115200 8N1");
+  uint32_t beat = 0;
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -98,6 +114,10 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
+    HAL_GPIO_TogglePin(GPIOG, GPIO_PIN_10);
+    Log("LOOP", "heartbeat %lu", beat++);
+    HAL_Delay(1000);
   }
   /* USER CODE END 3 */
 }
@@ -222,6 +242,8 @@ void Error_Handler(void)
   __disable_irq();
   while (1)
   {
+    HAL_GPIO_TogglePin(GPIOG, GPIO_PIN_10);
+    for (volatile uint32_t i = 0; i < 2000000; i++) {}  /* fast blink = init error */
   }
   /* USER CODE END Error_Handler_Debug */
 }
