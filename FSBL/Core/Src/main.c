@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "i2c.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -26,6 +27,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include "tcpp03.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -98,12 +100,28 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART1_UART_Init();
+  MX_I2C2_Init();
   /* USER CODE BEGIN 2 */
   Log("BOOT", "Scanner firmware, step 1. Built %s %s", __DATE__, __TIME__);
   Log("BOOT", "Device ID 0x%03lX, rev 0x%04lX", HAL_GetDEVID(), HAL_GetREVID());
   Log("CLK", "SYSCLK = %lu Hz", HAL_RCC_GetSysClockFreq());
   Log("UART", "USART1 OK, 115200 8N1");
   uint32_t beat = 0;
+  
+  uint8_t ack = 0, flags = 0;
+  Log("TCPP", "Enabling chip (PA7), probing I2C2 at 0x68...");
+  HAL_StatusTypeDef st = TCPP03_Probe(&hi2c2, &ack, &flags);
+  if (st != HAL_OK)
+  {
+    Log("TCPP", "FAILED: status %d, I2C error 0x%08lX", (int)st, HAL_I2C_GetError(&hi2c2));
+  }
+  else
+  {
+    Log("TCPP", "ACK=0x%02X FLAGS=0x%02X", ack, flags);
+    Log("TCPP", "Type: %s, 5V switch: %s",
+        (flags & 0x80) ? "TCPP02 (unexpected)" : "TCPP03",
+        (ack & 0x04) ? "CLOSED (unexpected)" : "open");
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */

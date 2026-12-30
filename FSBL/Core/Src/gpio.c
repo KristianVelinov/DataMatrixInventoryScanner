@@ -60,7 +60,7 @@ void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(CAM_NRST_GPIO_Port, CAM_NRST_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, UCPD1_ISENSE_Pin|UCPD_PWR_EN_Pin|PWR_EN_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, UCPD_PWR_EN_Pin|PWR_EN_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LED_RED_GPIO_Port, LED_RED_Pin, GPIO_PIN_RESET);
@@ -141,7 +141,7 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin : UCPD1_INT_Pin */
   GPIO_InitStruct.Pin = UCPD1_INT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(UCPD1_INT_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : I2CA_SCL_Pin */
@@ -204,25 +204,17 @@ void MX_GPIO_Init(void)
   HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
 
   /*Configure GPIO pins : PA9 PA6 PA1 PA10
-                           PA3 UCPD1_VSENSE_Pin PA2 PA12
-                           PA8 PA4 */
+                           PA5 PA3 UCPD1_VSENSE_Pin PA2
+                           PA12 PA8 PA4 */
   GPIO_InitStruct.Pin = GPIO_PIN_9|GPIO_PIN_6|GPIO_PIN_1|GPIO_PIN_10
-                          |GPIO_PIN_3|UCPD1_VSENSE_Pin|GPIO_PIN_2|GPIO_PIN_12
-                          |GPIO_PIN_8|GPIO_PIN_4;
+                          |GPIO_PIN_5|GPIO_PIN_3|UCPD1_VSENSE_Pin|GPIO_PIN_2
+                          |GPIO_PIN_12|GPIO_PIN_8|GPIO_PIN_4;
   GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : I2C2_SDA_Pin I2C2_SCL_Pin */
-  GPIO_InitStruct.Pin = I2C2_SDA_Pin|I2C2_SCL_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_AF_OD;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  GPIO_InitStruct.Alternate = GPIO_AF4_I2C2;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : UCPD1_ISENSE_Pin UCPD_PWR_EN_Pin PWR_EN_Pin */
-  GPIO_InitStruct.Pin = UCPD1_ISENSE_Pin|UCPD_PWR_EN_Pin|PWR_EN_Pin;
+  /*Configure GPIO pins : UCPD_PWR_EN_Pin PWR_EN_Pin */
+  GPIO_InitStruct.Pin = UCPD_PWR_EN_Pin|PWR_EN_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;

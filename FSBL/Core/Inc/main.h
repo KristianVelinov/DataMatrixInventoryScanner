@@ -97,8 +97,6 @@ void Error_Handler(void);
 #define I2C2_SDA_GPIO_Port GPIOB
 #define JTDI_Pin GPIO_PIN_15
 #define JTDI_GPIO_Port GPIOA
-#define UCPD1_ISENSE_Pin GPIO_PIN_5
-#define UCPD1_ISENSE_GPIO_Port GPIOA
 #define UCPD_PWR_EN_Pin GPIO_PIN_7
 #define UCPD_PWR_EN_GPIO_Port GPIOA
 #define SWCLK_Pin GPIO_PIN_14
