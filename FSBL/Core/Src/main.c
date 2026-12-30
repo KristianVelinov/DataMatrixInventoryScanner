@@ -32,6 +32,7 @@
 #include "usbc_cc.h"
 #include "usbc_power.h"
 #include "usb_host.h"
+#include "usb_enum.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -176,7 +177,10 @@ int main(void)
 
     USB_HostEvent uev = USB_Host_Task(&hhcd_USB_OTG_HS1);
     if (uev == USB_HOST_EVENT_CONNECTED)
+    {
       Log("USB", "Device connected, speed: %s", USB_Host_SpeedName(&hhcd_USB_OTG_HS1));
+      (void)USB_Enumerate(&hhcd_USB_OTG_HS1, Log);
+    }
     if (uev == USB_HOST_EVENT_DISCONNECTED) Log("USB", "Device disconnected");
     if (uev == USB_HOST_EVENT_RESET_FAILED) Log("USB", "Device seen, but port reset failed");
 
