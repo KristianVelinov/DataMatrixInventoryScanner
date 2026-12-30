@@ -60,6 +60,8 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     Core/Src/tcpp03.c
+    Core/Src/usbc_cc.c
+    Core/Src/usbc_power.c
 )
 
 # Link directories setup

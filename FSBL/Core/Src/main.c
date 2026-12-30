@@ -28,6 +28,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "tcpp03.h"
+#include "usbc_cc.h"
+#include "usbc_power.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -103,11 +105,10 @@ int main(void)
   MX_I2C2_Init();
   /* USER CODE BEGIN 2 */
   Log("BOOT", "Scanner firmware, step 1. Built %s %s", __DATE__, __TIME__);
-  Log("BOOT", "Device ID 0x%03lX, rev 0x%04lX", HAL_GetDEVID(), HAL_GetREVID());
   Log("CLK", "SYSCLK = %lu Hz", HAL_RCC_GetSysClockFreq());
   Log("UART", "USART1 OK, 115200 8N1");
   uint32_t beat = 0;
-  
+
   uint8_t ack = 0, flags = 0;
   Log("TCPP", "Enabling chip (PA7), probing I2C2 at 0x68...");
   HAL_StatusTypeDef st = TCPP03_Probe(&hi2c2, &ack, &flags);
@@ -122,6 +123,19 @@ int main(void)
         (flags & 0x80) ? "TCPP02 (unexpected)" : "TCPP03",
         (ack & 0x04) ? "CLOSED (unexpected)" : "open");
   }
+  if (st != HAL_OK) Error_Handler();
+
+  st = TCPP03_PrepareSource(&hi2c2, &ack);
+  Log("TCPP", "Source prepare: status %d, ACK=0x%02X (want 0x28)", (int)st, ack);
+  if (st != HAL_OK) Error_Handler();
+
+  st = USBC_CC_Init();
+  Log("CC", "UCPD1 init: status %d (0 = OK, 3 = VDD33USB timeout)", (int)st);
+  if (st != HAL_OK) Error_Handler();
+
+  uint32_t ticks = 0;
+  USBC_Status usb = {0};
+  CC_State shown1 = CC_INVALID, shown2 = CC_INVALID;
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -133,9 +147,25 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-    HAL_GPIO_TogglePin(GPIOG, GPIO_PIN_10);
-    Log("LOOP", "heartbeat %lu", beat++);
-    HAL_Delay(1000);
+    USBC_Event ev = USBC_Power_Task(&hi2c2, &usb);
+
+    if (usb.cc1 != shown1 || usb.cc2 != shown2)
+    {
+      Log("CC", "CC1=%s CC2=%s", USBC_CC_Name(usb.cc1), USBC_CC_Name(usb.cc2));
+      shown1 = usb.cc1;
+      shown2 = usb.cc2;
+    }
+
+    if (ev == USBC_EVENT_VBUS_ON)
+      Log("VBUS", "5V ON, flags=0x%02X, retries=%lu", usb.flags, usb.retries);
+    if (ev == USBC_EVENT_FAULT)
+      Log("VBUS", "FAULT, 5V off. i2c=%d flags=0x%02X, retries=%lu", (int)usb.i2c, usb.flags, usb.retries);
+    if (ev == USBC_EVENT_VBUS_OFF) 
+      Log("VBUS", "5V OFF (unplugged)");
+
+    if (++ticks % 10 == 0) HAL_GPIO_TogglePin(GPIOG, GPIO_PIN_10);
+    if (ticks % 50 == 0) Log("LOOP", "heartbeat %lu", beat++);
+    HAL_Delay(100);
   }
   /* USER CODE END 3 */
 }
