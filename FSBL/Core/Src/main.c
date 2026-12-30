@@ -20,6 +20,7 @@
 #include "main.h"
 #include "i2c.h"
 #include "usart.h"
+#include "usb_otg.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -30,6 +31,7 @@
 #include "tcpp03.h"
 #include "usbc_cc.h"
 #include "usbc_power.h"
+#include "usb_host.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -103,6 +105,7 @@ int main(void)
   MX_GPIO_Init();
   MX_USART1_UART_Init();
   MX_I2C2_Init();
+  MX_USB1_OTG_HS_HCD_Init();
   /* USER CODE BEGIN 2 */
   Log("BOOT", "Scanner firmware, step 1. Built %s %s", __DATE__, __TIME__);
   Log("CLK", "SYSCLK = %lu Hz", HAL_RCC_GetSysClockFreq());
@@ -136,6 +139,11 @@ int main(void)
   uint32_t ticks = 0;
   USBC_Status usb = {0};
   CC_State shown1 = CC_INVALID, shown2 = CC_INVALID;
+
+  st = HAL_HCD_Start(&hhcd_USB_OTG_HS1);
+  Log("USB", "Host start: status %d", (int)st);
+  if (st != HAL_OK) Error_Handler();
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -165,6 +173,13 @@ int main(void)
 
     if (++ticks % 10 == 0) HAL_GPIO_TogglePin(GPIOG, GPIO_PIN_10);
     if (ticks % 50 == 0) Log("LOOP", "heartbeat %lu", beat++);
+
+    USB_HostEvent uev = USB_Host_Task(&hhcd_USB_OTG_HS1);
+    if (uev == USB_HOST_EVENT_CONNECTED)
+      Log("USB", "Device connected, speed: %s", USB_Host_SpeedName(&hhcd_USB_OTG_HS1));
+    if (uev == USB_HOST_EVENT_DISCONNECTED) Log("USB", "Device disconnected");
+    if (uev == USB_HOST_EVENT_RESET_FAILED) Log("USB", "Device seen, but port reset failed");
+
     HAL_Delay(100);
   }
   /* USER CODE END 3 */
@@ -230,7 +245,8 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_NONE;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_BYPASS_DIGITAL;
   RCC_OscInitStruct.PLL1.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL1.PLLSource = RCC_PLLSOURCE_HSI;
   RCC_OscInitStruct.PLL1.PLLM = 4;
