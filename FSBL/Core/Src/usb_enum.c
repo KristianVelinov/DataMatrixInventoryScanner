@@ -2,7 +2,6 @@
 
 #define CH_OUT            0U      /* host channel for EP0 OUT and SETUP */
 #define CH_IN             1U      /* host channel for EP0 IN            */
-#define DEV_ADDRESS       1U
 #define STAGE_TIMEOUT_MS  500U
 #define CFG_MAX           4096U
 #define CONTROL_TRIES     3U
@@ -18,7 +17,6 @@ static const char *stage = "";    /* where the last transfer failed */
 static HCD_URBStateTypeDef last_urb;
 
 static uint16_t rd16(const uint8_t *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
-static uint32_t rd32(const uint8_t *p) { return rd16(p) | ((uint32_t)rd16(p + 2) << 16); }
 
 static uint8_t address;    /* device address and EP0 size now in use */
 static uint16_t ep0_mps;
@@ -69,7 +67,7 @@ static HAL_StatusTypeDef Stage(HCD_HandleTypeDef *hhcd, uint8_t ch, uint8_t toke
   return HAL_TIMEOUT;
 }
 
-/* SETUP, optional IN data, status. All requests used here are IN or no-data. */
+/* SETUP, optional data stage (direction from bit 7 of bmRequestType), status */
 static HAL_StatusTypeDef ControlOnce(HCD_HandleTypeDef *hhcd, uint8_t bmRequestType, uint8_t bRequest,
                                  uint16_t wValue, uint16_t wIndex, uint8_t *data, uint16_t wLength,
                                  uint32_t *received)
@@ -86,7 +84,14 @@ static HAL_StatusTypeDef ControlOnce(HCD_HandleTypeDef *hhcd, uint8_t bmRequestT
   st = Stage(hhcd, CH_OUT, TOKEN_SETUP, setup, 8U);
   if (st != HAL_OK) return st;
 
-  if (wLength > 0U)
+  if (wLength > 0U && (bmRequestType & 0x80U) == 0U)      /* data to the camera */
+  {
+    stage = "DATA";
+    hhcd->hc[CH_OUT].toggle_out = 1U;                      /* data stage starts with DATA1 */
+    st = Stage(hhcd, CH_OUT, TOKEN_DATA, data, wLength);
+    if (st != HAL_OK) return st;
+  }
+  else if (wLength > 0U)
   {
     stage = "DATA";
     st = Stage(hhcd, CH_IN, TOKEN_DATA, data, wLength);
@@ -103,7 +108,7 @@ static HAL_StatusTypeDef ControlOnce(HCD_HandleTypeDef *hhcd, uint8_t bmRequestT
 static uint32_t failed_tries;   /* transfers that had to be repeated */
 
 /* A control transfer, repeated from SETUP if it fails (but not on a STALL) */
-static HAL_StatusTypeDef Control(HCD_HandleTypeDef *hhcd, uint8_t bmRequestType, uint8_t bRequest,
+static HAL_StatusTypeDef Transfer(HCD_HandleTypeDef *hhcd, uint8_t bmRequestType, uint8_t bRequest,
                                  uint16_t wValue, uint16_t wIndex, uint8_t *data, uint16_t wLength,
                                  uint32_t *received)
 {
@@ -125,25 +130,31 @@ static HAL_StatusTypeDef Control(HCD_HandleTypeDef *hhcd, uint8_t bmRequestType,
   return st;
 }
 
+HAL_StatusTypeDef USB_Control(HCD_HandleTypeDef *hhcd, uint8_t bmRequestType, uint8_t bRequest,
+                              uint16_t wValue, uint16_t wIndex, uint8_t *data, uint16_t wLength)
+{
+  return Transfer(hhcd, bmRequestType, bRequest, wValue, wIndex, data, wLength, NULL);
+}
+
 static HAL_StatusTypeDef GetDescriptor(HCD_HandleTypeDef *hhcd, uint8_t type, uint8_t *buf,
                                        uint16_t len, uint32_t *received)
 {
-  return Control(hhcd, 0x80U, 0x06U, (uint16_t)(type << 8), 0U, buf, len, received);
+  return Transfer(hhcd, 0x80U, 0x06U, (uint16_t)(type << 8), 0U, buf, len, received);
 }
 
-static void PrintFrame(const uint8_t *d, USB_LogFn log)
-{
-  uint32_t interval = rd32(d + 21);   /* default, in units of 100 ns */
+static USB_Camera camera;
 
-  log("UVC", "    frame %u: %ux%u, max %lu bytes, default %lu fps",
-      d[3], rd16(d + 5), rd16(d + 7), (unsigned long)rd32(d + 17),
-      (unsigned long)(interval ? 10000000UL / interval : 0UL));
-}
+const USB_Camera *USB_GetCamera(void) { return &camera; }
 
-static void ParseConfig(const uint8_t *p, uint32_t total, USB_LogFn log)
+static void ParseConfig(const uint8_t *p, uint32_t total)
 {
-  uint8_t itf = 0, alt = 0, cls = 0, sub = 0;
+  uint8_t itf = 0, alt = 0, cls = 0, sub = 0, yuy2 = 0;
   uint32_t i = 0;
+
+  camera.mode_count = 0U;
+  camera.alt_count = 0U;
+  camera.endpoint = 0U;
+  camera.uvc_version = 0x0100U;
 
   while (i + 2U <= total)
   {
@@ -151,31 +162,36 @@ static void ParseConfig(const uint8_t *p, uint32_t total, USB_LogFn log)
     uint8_t len = d[0];
     if (len < 2U || i + len > total) break;
 
-    if (d[1] == 0x04U && len >= 9U)                       /* interface */
+    if (d[1] == 0x04U && len >= 9U)                        /* interface */
     {
       itf = d[2]; alt = d[3]; cls = d[5]; sub = d[6];
-      if (alt == 0U)
-        log("UVC", "Interface %u: class 0x%02X, subclass 0x%02X%s", itf, cls, sub,
-            (cls != 0x0EU) ? "" : (sub == 1U) ? " (video control)" :
-            (sub == 2U) ? " (video streaming)" : "");
     }
-    else if (d[1] == 0x24U && cls == 0x0EU && sub == 2U)  /* video streaming */
+    else if (d[1] == 0x24U && cls == 0x0EU && len >= 5U)   /* video class */
     {
-      if (d[2] == 0x04U && len >= 27U)
-        log("UVC", "  format %u: uncompressed %c%c%c%c, %u bits/pixel, %u frame size(s)",
-            d[3], d[5], d[6], d[7], d[8], d[21], d[4]);
-      else if (d[2] == 0x06U && len >= 11U)
-        log("UVC", "  format %u: MJPEG, %u frame size(s)", d[3], d[4]);
-      else if ((d[2] == 0x05U || d[2] == 0x07U) && len >= 26U)
-        PrintFrame(d, log);
+      if (sub == 1U && d[2] == 0x01U)
+        camera.uvc_version = rd16(d + 3);
+      else if (sub == 2U)
+      {
+        camera.vs_interface = itf;
+        if (d[2] == 0x04U && len >= 27U)                   /* uncompressed format */
+          yuy2 = (d[5] == 'Y' && d[6] == 'U' && d[7] == 'Y' && d[8] == '2') ? d[3] : 0U;
+        else if (d[2] == 0x06U)                            /* MJPEG: not used */
+          yuy2 = 0U;
+        else if (d[2] == 0x05U && len >= 26U && yuy2 != 0U && camera.mode_count < USB_MAX_MODES)
+        {
+          USB_Mode m = { yuy2, d[3], rd16(d + 5), rd16(d + 7) };
+          camera.modes[camera.mode_count++] = m;
+        }
+      }
     }
-    else if (d[1] == 0x05U && len >= 7U && cls == 0x0EU && sub == 2U)  /* endpoint */
+    else if (d[1] == 0x05U && len >= 7U && cls == 0x0EU && sub == 2U   /* isochronous IN */
+             && (d[2] & 0x80U) != 0U && (d[3] & 3U) == 1U && camera.alt_count < USB_MAX_ALTS)
     {
-      static const char *const types[] = { "control", "isochronous", "bulk", "interrupt" };
       uint16_t w = rd16(d + 4);
+      USB_Alt a = { alt, (uint8_t)(((w >> 11) & 3U) + 1U), (uint16_t)(w & 0x7FFU) };
 
-      log("UVC", "  alt %u: EP 0x%02X %s, %u bytes x %u per microframe",
-          alt, d[2], types[d[3] & 3U], w & 0x7FFU, ((w >> 11) & 3U) + 1U);
+      camera.endpoint = d[2];
+      camera.alts[camera.alt_count++] = a;
     }
     i += len;
   }
@@ -203,10 +219,10 @@ HAL_StatusTypeDef USB_Enumerate(HCD_HandleTypeDef *hhcd, USB_LogFn log)
   mps = dev_desc[7];
   log("ENUM", "EP0 packet size %u", mps);
 
-  st = Control(hhcd, 0x00U, 0x05U, DEV_ADDRESS, 0U, NULL, 0U, NULL);
+  st = Transfer(hhcd, 0x00U, 0x05U, USB_DEVICE_ADDRESS, 0U, NULL, 0U, NULL);
   if (st != HAL_OK) return Failed(log, "SET_ADDRESS", st);
   HAL_Delay(10);
-  if (OpenControl(hhcd, DEV_ADDRESS, mps) != HAL_OK) return Failed(log, "reopen EP0", HAL_ERROR);
+  if (OpenControl(hhcd, USB_DEVICE_ADDRESS, mps) != HAL_OK) return Failed(log, "reopen EP0", HAL_ERROR);
 
   st = GetDescriptor(hhcd, 1U, dev_desc, 18U, &got);
   if (st != HAL_OK) return Failed(log, "device descriptor", st);
@@ -227,7 +243,13 @@ HAL_StatusTypeDef USB_Enumerate(HCD_HandleTypeDef *hhcd, USB_LogFn log)
   if (st != HAL_OK) return Failed(log, "config descriptor", st);
   log("ENUM", "Read %lu bytes", (unsigned long)got);
 
-  ParseConfig(cfg, got, log);
-  log("ENUM", "Done, %lu transfer(s) had to be repeated", (unsigned long)failed_tries);
+  ParseConfig(cfg, got);
+
+  st = Transfer(hhcd, 0x00U, 0x09U, cfg[5], 0U, NULL, 0U, NULL);   /* SET_CONFIGURATION */
+  if (st != HAL_OK) return Failed(log, "SET_CONFIGURATION", st);
+
+  log("ENUM", "Done: %lu YUY2 sizes, %lu video alt settings, %lu repeated transfer(s)",
+      (unsigned long)camera.mode_count, (unsigned long)camera.alt_count,
+      (unsigned long)failed_tries);
   return HAL_OK;
 }

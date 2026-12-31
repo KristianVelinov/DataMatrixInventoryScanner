@@ -33,6 +33,7 @@
 #include "usbc_power.h"
 #include "usb_host.h"
 #include "usb_enum.h"
+#include "usb_video.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -85,6 +86,9 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
+
+  SCB_EnableICache();
+  SCB_EnableDCache();
 
   /* USER CODE END 1 */
 
@@ -179,7 +183,8 @@ int main(void)
     if (uev == USB_HOST_EVENT_CONNECTED)
     {
       Log("USB", "Device connected, speed: %s", USB_Host_SpeedName(&hhcd_USB_OTG_HS1));
-      (void)USB_Enumerate(&hhcd_USB_OTG_HS1, Log);
+      if (USB_Enumerate(&hhcd_USB_OTG_HS1, Log) == HAL_OK)
+        (void)USB_Video_Snapshot(&hhcd_USB_OTG_HS1, &huart1, Log);
     }
     if (uev == USB_HOST_EVENT_DISCONNECTED) Log("USB", "Device disconnected");
     if (uev == USB_HOST_EVENT_RESET_FAILED) Log("USB", "Device seen, but port reset failed");

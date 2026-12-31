@@ -64,6 +64,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/usbc_power.c
     Core/Src/usb_host.c
     Core/Src/usb_enum.c
+    Core/Src/usb_video.c
 )
 
 # Link directories setup
